@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>体内导航 BodyRoute</title>
+<style>
+:root{
+  --bg:#f4f5f3; --surface:#ffffff; --surface2:#eef1ee; --ink:#17201b; --muted:#6b7a70; --line:#dde3dd;
+  --red:#e63946; --red-dark:#c1121f; --teal:#0f766e; --teal-light:#ccfbf1; --amber:#d97706; --amber-bg:#fef3c7;
+  --green:#15803d; --green-bg:#dcfce7; --yellow-bg:#fef9c3; --red-bg:#fee2e2;
+  --radius:18px; --shadow:0 8px 30px rgba(0,0,0,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e1512; --surface:#18211c; --surface2:#1f2b24; --ink:#edf5ef; --muted:#9ab0a2; --line:#2a3a30; --shadow:0 8px 30px rgba(0,0,0,.35); --teal-light:#134e4a; --amber-bg:#451a03; --green-bg:#052e16; --yellow-bg:#422006; --red-bg:#450a0a; }
+}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.5}
+button,input{font:inherit} button{cursor:pointer}
+a{color:var(--teal)}
+.topbar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);padding:12px 16px 10px}
+.topbar-inner{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font-weight:900;font-size:22px;letter-spacing:-.02em}.logo span{color:var(--red)} .logo small{font-size:11px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin-left:6px}
+.vitals{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill{font-size:12px;font-weight:700;padding:6px 9px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);white-space:nowrap}
+.pill.red{background:var(--red-bg);color:var(--red-dark);border-color:transparent}
+@media(prefers-color-scheme:dark){.pill.red{color:#fca5a5}}
+.wrap{max-width:980px;margin:0 auto;padding:16px 16px 90px}
+.hero{padding:8px 0 4px}
+.hero h1{font-size:32px;line-height:1.05;margin:6px 0 8px;letter-spacing:-.03em}
+.hero h1 em{font-style:normal;color:var(--red)}
+.hero p{color:var(--muted);margin:0;max-width:560px;font-size:15px}
+.searchbar{margin-top:16px;background:var(--surface);border:1.5px solid var(--ink);border-radius:999px;display:flex;align-items:center;padding:4px 4px 4px 16px;box-shadow:4px 4px 0 var(--ink)}
+.searchbar input{flex:1;border:0;outline:0;background:transparent;color:var(--ink);min-height:44px;font-size:16px;min-width:0}
+.searchbar button{background:var(--red);color:#fff;border:0;border-radius:999px;padding:0 18px;min-height:44px;font-weight:800}
+.startline{margin-top:10px;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--teal);display:inline-block;border:2px solid var(--surface);box-shadow:0 0 0 2px var(--teal)}
+.grid{margin-top:18px;display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:760px){.grid{grid-template-columns:340px 1fr} .hero h1{font-size:44px}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.body-card{padding:16px}
+.body-head{display:flex;justify-content:space-between;align-items:center}
+.body-head b{font-size:15px}.body-head span{font-size:12px;color:var(--muted)}
+.body-svg{width:100%;height:auto;display:block;margin-top:6px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:middle}
+.section-title{font-size:17px;font-weight:800;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.section-title span{font-size:12px;color:var(--muted);font-weight:600}
+.filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;font-size:13px}
+.chip.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dest-list{display:grid;gap:10px;margin-top:8px}
+.dest{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;min-height:72px}
+.dest:hover{border-color:var(--ink)}
+.dest-icon{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:24px;flex:0 0 auto}
+.dest-main{flex:1;min-width:0}.dest-main b{font-size:16px}.dest-main p{margin:2px 0 0;color:var(--muted);font-size:13px;line-height:1.4}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:11px;font-weight:700;padding:3px 7px;border-radius:999px;background:var(--surface2)}
+.tag.jam{background:var(--red-bg);color:var(--red-dark)} .tag.slow{background:var(--yellow-bg)} .tag.ok{background:var(--green-bg);color:var(--green)}
+@media(prefers-color-scheme:dark){.tag.jam{color:#fca5a5}.tag.ok{color:#86efac}}
+.fav-btn{border:1px solid var(--line);background:var(--surface);width:40px;height:40px;border-radius:50%;font-size:18px;flex:0 0 auto}
+.fav-btn.on{background:#fff7ed;border-color:#fdba74}
+.notice{margin-top:16px;background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 16px;display:flex;gap:12px}
+.notice b{white-space:nowrap}.notice p{margin:0;font-size:13px;opacity:.9}
+.view{display:none}.view.active{display:block}
+.back-btn{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:700}
+.route-head{margin-top:14px}.route-head h2{font-size:26px;margin:8px 0 4px;letter-spacing:-.02em}.route-head p{color:var(--muted);margin:0}
+.fromto{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.fromto div{display:flex;gap:10px;align-items:center;padding:6px 0;font-weight:700}.fromto hr{border:0;border-top:1px dashed var(--line)}
+.route-card{width:100%;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:16px;margin-top:10px;min-height:56px}
+.route-card.selected{border-color:var(--teal);background:color-mix(in srgb, var(--surface) 92%, var(--teal-light))}
+.route-card h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between;gap:8px}.route-card h3 span{color:var(--red);white-space:nowrap}
+.route-card p{margin:0;color:var(--muted);font-size:13px}
+.route-steps{font-size:13px;margin-top:8px;color:var(--ink)}
+.vehicles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+@media(max-width:520px){.vehicles{grid-template-columns:1fr}}
+.vehicle{text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:12px;min-height:64px}
+.vehicle.selected{border-color:var(--red)}
+.vehicle b{display:block}.vehicle span{font-size:12px;color:var(--muted)}
+.cta{width:100%;min-height:52px;border:0;border-radius:999px;background:var(--red);color:#fff;font-weight:900;font-size:16px;margin-top:16px}
+.cta.secondary{background:var(--ink);color:var(--bg)}
+.cta:disabled{opacity:.5}
+.nav-screen{background:#0f1a2e;color:#fff;border-radius:20px;overflow:hidden;border:1px solid #1e293b}
+.nav-top{padding:16px;background:#16233d}
+.nav-top h2{margin:0;font-size:20px}.nav-top p{margin:4px 0 0;color:#cbd5e1;font-size:13px}
+.nav-map{position:relative;background:radial-gradient(circle at 30% 20%, #1e3a5f 0, #0f1a2e 55%);padding:10px}
+.nav-map svg{width:100%;height:auto;display:block}
+.nav-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:#1e293b}
+.nav-stats div{background:#16233d;padding:12px;text-align:center}.nav-stats b{display:block;font-size:18px}.nav-stats span{font-size:11px;color:#94a3b8;letter-spacing:.06em}
+.voice-bar{display:flex;gap:8px;padding:12px;background:#0f1a2e;flex-wrap:wrap}
+.voice-bar button{flex:1;min-height:44px;border-radius:999px;border:1px solid #334155;background:#1e293b;color:#fff;font-weight:700;padding:0 12px}
+.step-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.step-list li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14px;display:flex;gap:10px}
+.step-list li.done{opacity:.55}.step-list li.current{border-color:var(--teal);font-weight:700}
+.pay-card{max-width:440px;margin:18px auto 0;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow);text-align:center}
+.pay-amount{font-size:36px;font-weight:900;letter-spacing:-.03em}.pay-amount small{font-size:14px;color:var(--muted)}
+.pin-row{display:flex;gap:8px;justify-content:center;margin:18px 0}
+.pin-row input{width:44px;height:52px;text-align:center;font-size:22px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink)}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:30;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:999px;padding:4px;display:flex;gap:4px;width:min(420px,calc(100% - 24px))}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:999px;background:transparent;font-weight:800;color:var(--muted)}
+.tabs button.active{background:var(--ink);color:var(--bg)}
+.ach-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(min-width:700px){.ach-grid{grid-template-columns:1fr 1fr 1fr}}
+.ach{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+.ach.locked{opacity:.55}.ach .big{font-size:30px}.ach b{display:block;margin-top:6px}.ach p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:16px}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:76px;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:calc(100% - 32px);text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.progress{height:8px;background:#1e293b;border-radius:999px;overflow:hidden;margin-top:10px}.progress i{display:block;height:100%;background:#22c55e;width:0%;transition:width .4s}
+.body-svg g[data-dest]{transition:opacity .15s, filter .15s}
+.body-svg g[data-dest]:hover{filter:brightness(1.07) drop-shadow(0 2px 5px rgba(0,0,0,.25))}
+.body-svg .map-label{font-size:10px;font-weight:700;fill:var(--muted)}
+.body-svg .map-label-main{font-size:11px;font-weight:800;fill:#17201b}
+@keyframes pulse-ring{0%{opacity:.7;r:8}70%{opacity:0;r:18}100%{opacity:0;r:18}}
+.pulse-ring{animation:pulse-ring 1.8s ease-out infinite}
+@keyframes dashmove{to{stroke-dashoffset:-24}}
+.nav-route-line{animation:dashmove 1.2s linear infinite}
+@media (prefers-reduced-motion: reduce){.pulse-ring,.nav-route-line{animation:none}}
+.pay-methods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 2px;text-align:left}
+.pay-method{border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;min-height:56px;color:var(--ink)}
+.pay-method b{display:block;font-size:15px}.pay-method span{font-size:11px;color:var(--muted)}
+.pay-method.selected[data-pay="zfb"]{border-color:#1677ff;background:#eaf3ff}
+.pay-method.selected[data-pay="wx"]{border-color:#07c160;background:#e9f9f0}
+@media(prefers-color-scheme:dark){.pay-method.selected[data-pay="zfb"]{background:#172f52}.pay-method.selected[data-pay="wx"]{background:#0b3520}}
+.pay-brand-icon{width:56px;height:56px;margin:0 auto;border-radius:16px;display:grid;place-items:center;font-size:28px;background:#eaf3ff}
+.pay-brand-icon.wx{background:#e9f9f0}
+.gender-row{margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gender-row>span{font-size:13px;font-weight:800}
+.gender-switch{display:inline-flex;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:3px;gap:3px}
+.gender-switch button{border:0;background:transparent;color:var(--muted);font-weight:800;font-size:14px;min-height:36px;padding:0 18px;border-radius:999px}
+.gender-switch button.active[data-gender="male"]{background:#2563eb;color:#fff}
+.gender-switch button.active[data-gender="female"]{background:#db2777;color:#fff}
+#genderHint{display:none}
+.mode-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:var(--surface2);padding:5px;border-radius:999px;margin-top:14px}
+.mode-tabs button{border:0;background:transparent;min-height:44px;border-radius:999px;font-weight:800;color:var(--muted);font-size:14px}
+.mode-tabs button.active{background:var(--ink);color:var(--bg)}
+.mode-panel{display:none}.mode-panel.active{display:block}
+.transit-card{width:100%;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
+.transit-card.selected{border-color:var(--teal)}
+.transit-card h3{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;gap:8px}.transit-card h3 span{color:var(--red);white-space:nowrap}
+.transit-card p{margin:0;color:var(--muted);font-size:13px}
+.transit-line{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;font-size:12px;font-weight:700}
+.transit-line i{font-style:normal;background:var(--surface2);padding:4px 8px;border-radius:999px}
+.transit-line b{color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner"><div class="logo">体内导航 <span>BodyRoute</span></div><div class="vitals"><span class="pill" id="genderPill">♂ 男性</span></div></div></header>
+
+<main class="wrap">
+<!-- HOME -->
+<section id="view-home" class="view active">
+  <div class="hero">
+    <div class="searchbar"><span aria-hidden="true">🔍</span><input id="searchInput" type="search" placeholder="搜目的地：大脑 / 胃 / 心脏 / 肺…" aria-label="搜索目的地"><button id="searchBtn">搜索</button></div>
+    <div class="startline"><span><span class="dot"></span> 口腔出发</span></div>
+    <div class="gender-row"><span>身体</span><div class="gender-switch" role="group" aria-label="选择男性或女性身体"><button type="button" data-gender="male" class="active" aria-pressed="true">♂ 男性</button><button type="button" data-gender="female" aria-pressed="false">♀ 女性</button></div><span id="genderHint"></span></div>
+  </div>
+
+  <div class="grid">
+    <div class="card body-card">
+      <div class="body-head"><b>人体地图 · <span id="bodyGenderLabel">男性</span></b><span>点器官出发</span></div>
+      <!-- Detailed anatomical body map -->
+      <svg class="body-svg" viewBox="0 0 320 560" role="img" aria-label="精细人体解剖地图，可点击大脑、肺、心脏、胃、肝脏、小肠">
+        <defs>
+          <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7ed"/><stop offset="1" stop-color="#ffedd5"/></linearGradient>
+          <linearGradient id="lungGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bae6fd"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient>
+          <radialGradient id="brainGrad" cx=".4" cy=".35" r=".9"><stop offset="0" stop-color="#fecdd3"/><stop offset="1" stop-color="#fda4af"/></radialGradient>
+        </defs>
+        <!-- faint scan grid -->
+        <g stroke="#94a3b8" stroke-width=".5" opacity=".18"><path d="M10 140 H310 M10 280 H310 M10 420 H310 M80 10 V550 M240 10 V550" fill="none"/></g>
+        <!-- arms -->
+        <path d="M104 118 C82 138 74 195 78 258 L82 308 L97 305 L96 205 L102 145 Z" fill="url(#skinGrad)" stroke="#17201b" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M216 118 C238 138 246 195 242 258 L238 308 L223 305 L224 205 L218 145 Z" fill="url(#skinGrad)" stroke="#17201b" stroke-width="1.6" stroke-linejoin="round"/>
+        <!-- torso + legs silhouette -->
+        <path id="torsoPath" d="M106 106 Q160 122 214 106 L226 195 L220 335 L212 425 L206 542 L177 542 L167 402 L160 362 L153 402 L143 542 L114 542 L108 425 L100 335 L94 195 Z" fill="url(#skinGrad)" stroke="#17201b" stroke-width="2" stroke-linejoin="round"/>
+        <!-- neck -->
+        <path d="M147 84 h26 v26 q-13 7 -26 0 Z" fill="url(#skinGrad)" stroke="#17201b" stroke-width="1.6"/>
+        <!-- female long hair (behind head, toggled) -->
+        <g id="hairFemale" style="display:none"><path d="M160 5 C132 5 120 26 122 52 L118 112 C117 122 128 124 132 114 L136 62 L184 62 L188 114 C192 124 203 122 202 112 L198 52 C200 26 188 5 160 5 Z" fill="#7c2d12"/></g>
+        <!-- head -->
+        <ellipse cx="160" cy="52" rx="37" ry="43" fill="url(#skinGrad)" stroke="#17201b" stroke-width="2"/>
+        <!-- male short hair (toggled) -->
+        <path id="hairMale" d="M123 48 C122 22 140 10 160 10 C180 10 198 22 197 48 C188 31 175 25 160 25 C145 25 132 31 123 48 Z" fill="#1f2937"/>
+        <!-- face details -->
+        <circle cx="147" cy="52" r="2.4" fill="#17201b"/><circle cx="173" cy="52" r="2.4" fill="#17201b"/>
+        <path d="M160 56 q3 6 0 9" fill="none" stroke="#17201b" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M126 34 q-5 18 -2 34 M194 34 q5 18 2 34" fill="none" stroke="#17201b" stroke-width="1.4" opacity=".5"/>
+        <!-- spine (behind organs) -->
+        <g fill="#e7e5e4" stroke="#78716c" stroke-width="1"><rect x="155" y="112" width="10" height="9" rx="2"/><rect x="155" y="125" width="10" height="9" rx="2"/><rect x="155" y="138" width="10" height="9" rx="2"/><rect x="155" y="200" width="10" height="9" rx="2"/><rect x="155" y="213" width="10" height="9" rx="2"/><rect x="155" y="226" width="10" height="9" rx="2"/><rect x="155" y="300" width="10" height="9" rx="2"/><rect x="155" y="313" width="10" height="9" rx="2"/></g>
+        <!-- ribs -->
+        <g fill="none" stroke="#a8a29e" stroke-width="2" opacity=".65"><path d="M112 138 Q160 152 208 138"/><path d="M108 156 Q160 172 212 156"/><path d="M108 174 Q160 190 212 174"/><path d="M112 192 Q160 206 208 192"/></g>
+        <!-- major vessels -->
+        <g fill="none" stroke-linecap="round"><path d="M166 176 C166 150 160 128 152 108 C146 92 146 74 150 60" stroke="#e63946" stroke-width="3.5"/><path d="M172 178 C174 150 178 130 186 112 C196 128 204 132 218 140 M148 190 C140 128 128 132 104 142" stroke="#e63946" stroke-width="2.4" opacity=".8"/><path d="M160 240 L158 330 C157 380 150 440 146 520 M160 240 L164 330 C166 380 172 440 176 520" stroke="#e63946" stroke-width="2.6" opacity=".75"/><path d="M176 180 C178 140 184 118 190 100 M182 250 L186 330 C188 390 192 450 194 515" stroke="#0284c7" stroke-width="2.6" opacity=".7"/></g>
+        <!-- capillary dots in legs -->
+        <g fill="#e63946" opacity=".45"><circle cx="132" cy="450" r="2"/><circle cx="126" cy="490" r="2"/><circle cx="188" cy="450" r="2"/><circle cx="194" cy="490" r="2"/><circle cx="138" cy="410" r="2"/><circle cx="182" cy="410" r="2"/></g>
+        <!-- trachea with rings + esophagus -->
+        <path d="M153 84 L153 138" stroke="#d97706" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+        <path d="M163 84 L163 132" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
+        <g stroke="#0369a1" stroke-width="1.2"><path d="M160 92 h6 M160 102 h6 M160 112 h6 M160 122 h6"/></g>
+        <!-- BRAIN (clickable) -->
+        <g data-dest="brain" style="cursor:pointer">
+          <path d="M160 14 C142 12 132 22 133 33 C124 38 126 50 134 54 C136 63 146 67 153 63 L167 63 C174 67 184 63 186 54 C194 50 196 38 187 33 C188 22 178 12 160 14 Z" fill="url(#brainGrad)" stroke="#be123c" stroke-width="1.8"/>
+          <path d="M160 16 V61 M138 32 Q148 26 156 32 M164 32 Q172 26 182 32 M136 46 Q146 42 154 47 M166 47 Q174 42 184 46" fill="none" stroke="#be123c" stroke-width="1.3" opacity=".6"/>
+        </g>
+        <!-- mouth = start -->
+        <circle class="pulse-ring" cx="160" cy="76" r="8" fill="none" stroke="#0f766e" stroke-width="2"/>
+        <circle cx="160" cy="76" r="6.5" fill="#fff" stroke="#0f766e" stroke-width="2.5"/>
+        <path d="M155 76 h10" stroke="#e63946" stroke-width="1.8" stroke-linecap="round"/>
+        <!-- LUNGS (clickable) with bronchi -->
+        <g data-dest="lung" style="cursor:pointer">
+          <path d="M156 134 C138 128 122 138 120 162 C118 188 124 208 136 212 C148 215 154 204 155 188 Z" fill="url(#lungGrad)" stroke="#0369a1" stroke-width="1.8"/>
+          <path d="M164 134 C182 128 198 138 200 162 C202 188 196 208 184 212 C172 215 166 204 165 188 Z" fill="url(#lungGrad)" stroke="#0369a1" stroke-width="1.8"/>
+          <path d="M158 136 L146 156 L134 168 M146 156 L150 178 M162 136 L174 156 L186 168 M174 156 L170 178" fill="none" stroke="#0369a1" stroke-width="1.6" opacity=".75"/>
+        </g>
+        <!-- HEART (clickable) with aorta arch -->
+        <g data-dest="heart" style="cursor:pointer">
+          <path d="M162 158 C164 146 176 142 182 150" fill="none" stroke="#c1121f" stroke-width="5" stroke-linecap="round"/>
+          <path d="M160 172 C150 156 128 164 134 180 C139 194 160 206 160 206 C160 206 181 194 186 180 C192 164 170 156 160 172 Z" fill="#e63946" stroke="#7f1d1d" stroke-width="1.8"/>
+          <path d="M146 176 q6 8 4 16 M172 168 q4 10 0 20" fill="none" stroke="#fecaca" stroke-width="1.6" opacity=".8"/>
+          <text x="160" y="188" text-anchor="middle" font-size="11" fill="#fff" font-weight="800">♥</text>
+        </g>
+        <!-- diaphragm -->
+        <path d="M104 218 Q160 202 216 218" fill="none" stroke="#a8a29e" stroke-width="2" stroke-dasharray="4 3"/>
+        <!-- LIVER (clickable) + gallbladder -->
+        <g data-dest="liver" style="cursor:pointer">
+          <path d="M164 224 C186 218 206 224 207 236 C208 248 194 254 178 252 C166 250 160 242 161 234 Z" fill="#b45309" stroke="#78350f" stroke-width="1.6"/>
+          <ellipse cx="172" cy="252" rx="6" ry="8" fill="#65a30d" stroke="#3f6212" stroke-width="1.2"/>
+        </g>
+        <!-- STOMACH (clickable) J-shape -->
+        <g data-dest="stomach" style="cursor:pointer">
+          <path d="M138 222 C126 224 120 236 124 248 C128 262 142 268 152 260 C160 254 158 244 150 242 C156 234 150 220 138 222 Z" fill="#fbbf24" stroke="#92400e" stroke-width="1.8"/>
+          <path d="M128 236 q10 4 20 1 M130 248 q9 4 18 1" fill="none" stroke="#92400e" stroke-width="1.3" opacity=".6"/>
+        </g>
+        <!-- spleen + pancreas (decor) -->
+        <ellipse cx="112" cy="240" rx="7" ry="11" fill="#a78bfa" stroke="#6d28d9" stroke-width="1.2" transform="rotate(18 112 240)"/>
+        <path d="M146 268 q14 -5 28 0" fill="none" stroke="#f59e0b" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+        <!-- kidneys + ureters + bladder -->
+        <g><path d="M118 282 C108 282 104 292 108 300 C104 308 108 318 118 318 C126 318 129 308 127 300 C129 292 126 282 118 282 Z" fill="#dc2626" opacity=".8"/><path d="M202 282 C212 282 216 292 212 300 C216 308 212 318 202 318 C194 318 191 308 193 300 C191 292 194 282 202 282 Z" fill="#dc2626" opacity=".8"/><path d="M124 316 C138 330 148 338 154 346 M196 316 C182 330 172 338 166 346" fill="none" stroke="#0284c7" stroke-width="1.8"/><ellipse cx="160" cy="352" rx="13" ry="10" fill="#fde68a" stroke="#92400e" stroke-width="1.4"/></g>
+        <!-- PROSTATE (male only, clickable) -->
+        <g data-dest="prostate" id="organMale" style="cursor:pointer">
+          <ellipse cx="160" cy="370" rx="8" ry="6" fill="#60a5fa" stroke="#1d4ed8" stroke-width="1.5"/>
+          <path d="M160 376 v10" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <!-- UTERUS + OVARIES (female only, clickable) -->
+        <g data-dest="uterus" id="organFemale" style="cursor:pointer;display:none">
+          <path d="M151 362 C141 357 133 357 127 361 M169 362 C179 357 187 357 193 361" fill="none" stroke="#be185d" stroke-width="2.4" stroke-linecap="round"/>
+          <ellipse cx="124" cy="363" rx="6.5" ry="4.5" fill="#fda4af" stroke="#be185d" stroke-width="1.3"/>
+          <ellipse cx="196" cy="363" rx="6.5" ry="4.5" fill="#fda4af" stroke="#be185d" stroke-width="1.3"/>
+          <path d="M160 354 C151 354 146 363 148 371 C150 379 155 384 160 384 C165 384 170 379 172 371 C174 363 169 354 160 354 Z" fill="#f472b6" stroke="#be185d" stroke-width="1.6"/>
+        </g>
+        <!-- large intestine frame -->
+        <path d="M112 278 L208 278 L208 344 L112 344" fill="none" stroke="#db2777" stroke-width="5" opacity=".45" stroke-linejoin="round"/>
+        <!-- SMALL INTESTINE (clickable) coils -->
+        <g data-dest="intestine" style="cursor:pointer">
+          <path d="M122 292 q10 -8 19 0 q9 8 19 0 q10 -8 19 0 q9 7 18 1 M122 308 q10 -8 19 0 q9 8 19 0 q10 -8 19 0 q9 7 18 1 M124 324 q9 -7 18 0 q9 7 18 0 q10 -7 18 0 q8 6 16 1" fill="none" stroke="#ec4899" stroke-width="6" stroke-linecap="round"/>
+          <path d="M122 292 q10 -8 19 0 q9 8 19 0 q10 -8 19 0 q9 7 18 1 M122 308 q10 -8 19 0 q9 8 19 0 q10 -8 19 0 q9 7 18 1 M124 324 q9 -7 18 0 q9 7 18 0 q10 -7 18 0 q8 6 16 1" fill="none" stroke="#f9a8d4" stroke-width="2.4" stroke-linecap="round"/>
+        </g>
+        <!-- nav route line: mouth -> stomach, mouth -> heart/brain -->
+        <path class="nav-route-line" d="M160 82 L154 140 L148 190 L142 220" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="5 4" opacity=".85"/>
+        <path class="nav-route-line" d="M152 70 C148 50 150 34 154 24" fill="none" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 4" opacity=".8"/>
+        <!-- side labels with leader lines -->
+        <g><path d="M126 34 L66 34" stroke="#9ab0a2" stroke-width="1" stroke-dasharray="3 3"/><text class="map-label-main" x="8" y="30">大脑</text><text class="map-label" x="8" y="43">总指挥部</text></g>
+        <g><path d="M196 48 L252 48" stroke="#9ab0a2" stroke-width="1" stroke-dasharray="3 3"/><text class="map-label-main" x="256" y="44">小脑</text><text class="map-label" x="256" y="57">管平衡</text></g>
+        <g><path d="M168 100 L248 92" stroke="#9ab0a2" stroke-width="1" stroke-dasharray="3 3"/><text class="map-label" x="252" y="90">气管·环</text><text class="map-label" x="252" y="103">食道在后</text></g>
+        <g><path d="M122 168 L64 160" stroke="#9ab0a2" stroke-width="1" stroke-dasharray="3 3"/><text class="map-label-main" x="6" y="156">肺</text><text class="map-label" x="6" y="169">感冒易堵</text></g>
+        <g><path d="M186 182 L252 176" stroke="#9ab0a2" stroke-width="1" stroke-dasharray="3 3"/><text class="map-label-main" x="256" y="172">心脏</text><text class="map-label" x="256" y="185">主动脉弓</text></g>
+        <g><path d="M126 244 L64 246" stroke="#9ab0a2" stroke-width="1" stroke-dasharray="3 3"/><text class="map-label-main" x="6" y="242">胃</text><text class="map-label" x="6" y="255">酸收费站</text></g>
+        <g><path d="M204 238 L254 240" stroke="#9ab0a2" stroke-width="1" stroke-dasharray="3 3"/><text class="map-label-main" x="258" y="236">肝脏</text><text class="map-label" x="258" y="249">胆囊在下</text></g>
+        <g><path d="M110 300 L62 302" stroke="#9ab0a2" stroke-width="1" stroke-dasharray="3 3"/><text class="map-label" x="4" y="298">肾</text><text class="map-label" x="4" y="311">大肠框</text></g>
+        <g><path d="M196 308 L254 312" stroke="#9ab0a2" stroke-width="1" stroke-dasharray="3 3"/><text class="map-label-main" x="258" y="308">小肠</text><text class="map-label" x="258" y="321">盘绕5–7米</text></g>
+        <g><path d="M172 352 L252 366" stroke="#9ab0a2" stroke-width="1" stroke-dasharray="3 3"/><text class="map-label" x="256" y="364">膀胱</text><text class="map-label" x="256" y="377">输尿管到</text></g>
+        <g><path d="M170 372 L250 392" stroke="#9ab0a2" stroke-width="1" stroke-dasharray="3 3"/><text class="map-label-main" x="254" y="390" id="pelvisLabelMain">前列腺</text><text class="map-label" x="254" y="403" id="pelvisLabelSub">膀胱下方</text></g>
+        <g><path d="M168 402 L250 430" stroke="#9ab0a2" stroke-width="1" stroke-dasharray="3 3"/><text class="map-label" x="254" y="428">股动脉</text><text class="map-label" x="254" y="441">去腿高速</text></g>
+        <!-- traffic markers -->
+        <g font-size="9" font-weight="800"><circle cx="176" cy="118" r="7" fill="#ef4444"/><text x="176" y="121" text-anchor="middle" fill="#fff">堵</text><circle cx="132" cy="216" r="7" fill="#f59e0b"/><text x="132" y="219" text-anchor="middle" fill="#fff">慢</text></g>
+        <text x="160" y="556" text-anchor="middle" font-size="9" fill="#9ab0a2">正面示意图 · 左右与本人相反 · 点发光器官出发</text>
+      </svg>
+    </div>
+
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2 class="section-title" style="margin:0">想去哪儿？ <span id="resultCount"></span></h2></div>
+      <div class="filters" id="filters" role="tablist" aria-label="按系统筛选">
+        <button class="chip active" data-filter="全部">全部</button>
+        <button class="chip" data-filter="神经系统">🧠 神经</button>
+        <button class="chip" data-filter="循环系统">❤️ 循环</button>
+        <button class="chip" data-filter="消化系统">🍔 消化</button>
+        <button class="chip" data-filter="呼吸系统">🫁 呼吸</button>
+        <button class="chip" data-filter="生殖系统">⚧ 生殖</button>
+      </div>
+      <div class="dest-list" id="destList"></div>
+      <div id="noResult" class="empty" style="display:none">没找到，试试大脑 / 胃 / 心脏</div>
+    </div>
+  </div>
+</section>
+
+<!-- ROUTES -->
+<section id="view-routes" class="view">
+  <button class="back-btn" data-go="home">← 返回</button>
+  <div class="route-head"><h2 id="routeTitle">口腔 → 大脑</h2><p id="routeSub"></p></div>
+  <div class="fromto"><div><span class="dot"></span> 口腔 <span style="margin-left:auto;font-size:12px;color:var(--muted)">现在出发</span></div><hr><div><span style="width:9px;height:9px;border-radius:50%;background:var(--red);display:inline-block"></span> <span id="fromToDest">大脑</span> <span style="margin-left:auto;font-size:12px;color:var(--muted)" id="fromToMeta"></span></div></div>
+
+  <div class="mode-tabs" role="tablist" aria-label="出行方式">
+    <button type="button" data-mode="nav" class="active">🧭 导航</button>
+    <button type="button" data-mode="ride">🚕 叫车</button>
+    <button type="button" data-mode="transit">🚌 公共交通</button>
+  </div>
+
+  <div class="mode-panel active" id="panel-nav">
+    <div id="routeList"></div>
+    <button class="cta" id="startNavBtn">开始导航 →</button>
+  </div>
+
+  <div class="mode-panel" id="panel-ride">
+    <div id="rideRouteList"></div>
+    <div class="vehicles" id="vehicleList"></div>
+    <button class="cta" id="goPayBtn">立即叫车 · 去付款 →</button>
+  </div>
+
+  <div class="mode-panel" id="panel-transit">
+    <div id="transitList"></div>
+    <button class="cta" id="transitPayBtn">买票出发 · 去付款 →</button>
+  </div>
+</section>
+
+<!-- PAY -->
+<section id="view-pay" class="view">
+  <button class="back-btn" data-go="routes">← 返回路线</button>
+  <div class="pay-card">
+    <div class="pay-brand-icon" id="payBrandIcon">💙</div>
+    <div style="font-weight:900;font-size:20px;margin-top:8px" id="payBrandName">支腹宝</div>
+    <p style="display:none" id="payBrandSub"></p>
+    <div class="pay-methods" role="group" aria-label="选择支付方式">
+      <button class="pay-method selected" data-pay="zfb" type="button"><b>💙 支腹宝</b></button>
+      <button class="pay-method" data-pay="wx" type="button"><b>💚 微芯付</b></button>
+    </div>
+    <p style="color:var(--muted);font-size:13px;margin:10px 0 0" id="payDesc">口腔 → 大脑</p>
+    <div class="pay-amount"><span id="payAmount">500</span> <small>ATP</small></div>
+    <p style="font-size:12px;color:var(--muted);background:var(--amber-bg);padding:8px 10px;border-radius:10px">⚠️ 假付款，随便按 6 个数字，<b>别输真密码</b>。</p>
+    <div class="pin-row" id="pinRow">
+      <input inputmode="numeric" maxlength="1" aria-label="密码第1位"><input inputmode="numeric" maxlength="1" aria-label="密码第2位"><input inputmode="numeric" maxlength="1" aria-label="密码第3位"><input inputmode="numeric" maxlength="1" aria-label="密码第4位"><input inputmode="numeric" maxlength="1" aria-label="密码第5位"><input inputmode="numeric" maxlength="1" aria-label="密码第6位">
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:260px;margin:0 auto" id="keypad"></div>
+    <button class="cta" id="payBtn" disabled style="background:#1677ff">用支腹宝付款</button>
+    <button class="cta secondary" id="cancelPay" style="margin-top:8px">取消</button>
+  </div>
+</section>
+
+<!-- NAVIGATING -->
+<section id="view-nav" class="view">
+  <button class="back-btn" data-go="home">← 结束导航</button>
+  <div class="nav-screen" style="margin-top:12px">
+    <div class="nav-top"><div style="font-size:12px;letter-spacing:.12em;color:#7dd3fc;font-weight:800">正在导航 · <span id="navVehicle">胶囊飞船</span></div><h2 id="navInstruction">前方直行，进入食道高速</h2><p id="navSub">全程 <span id="navTotalDist">25 cm</span> · 预计 <span id="navTotalTime">3 分钟</span>到达</p><div class="progress"><i id="navProgress"></i></div></div>
+    <div class="nav-map">
+      <svg viewBox="0 0 360 220" aria-label="导航路线图">
+        <path d="M30 110 C90 110 110 40 180 60 C250 80 270 160 330 110" fill="none" stroke="#334155" stroke-width="14" stroke-linecap="round"/>
+        <path id="routePath" d="M30 110 C90 110 110 40 180 60 C250 80 270 160 330 110" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 4"/>
+        <circle cx="30" cy="110" r="10" fill="#0ea5e9" stroke="#fff" stroke-width="2"/><text x="30" y="135" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">口腔</text>
+        <circle cx="180" cy="60" r="8" fill="#f59e0b"/><text x="180" y="42" text-anchor="middle" fill="#e2e8f0" font-size="11">收费站·胃酸</text>
+        <circle cx="330" cy="110" r="11" fill="#e63946" stroke="#fff" stroke-width="2"/><text x="330" y="135" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" id="navDestLabel">大脑</text>
+        <g id="ship"><circle r="11" fill="#fff" stroke="#0f766e" stroke-width="3"/><text text-anchor="middle" dy="4" font-size="11">🚀</text></g>
+      </svg>
+    </div>
+    <div class="nav-stats"><div><b id="statRemain">25.0 cm</b><span>剩余距离</span></div><div><b id="statSpeed">0 cm/s</b><span>当前速度 · 限速 1.2</span></div><div><b id="statEta">3:00</b><span>预计到达</span></div></div>
+    <div class="voice-bar"><button id="voiceToggle">🔊 语音：开</button><button id="speedBtn">⏩ 加速 ×4</button><button id="pauseBtn">⏸ 暂停</button></div>
+  </div>
+  <ul class="step-list" id="stepList"></ul>
+  <div id="arrivedBox" style="display:none;margin-top:14px;background:var(--green-bg);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center"><b id="arrivedTitle">已到达大脑</b><button class="cta" data-go="achievements" style="max-width:320px;margin:12px auto 0">查看成就 →</button></div>
+</section>
+
+<!-- FAVORITES -->
+<section id="view-favorites" class="view">
+  <h2 style="font-size:26px;margin:6px 0 14px">我的收藏</h2>
+  <div class="dest-list" id="favList"></div><div id="favEmpty" class="empty">还没有收藏</div>
+</section>
+
+<!-- ACHIEVEMENTS -->
+<section id="view-achievements" class="view">
+  <h2 style="font-size:26px;margin:6px 0 4px">成就</h2><p style="color:var(--muted);margin:0 0 6px">已点亮 <b id="achCount">0 / 6</b></p>
+  <div style="height:8px;background:var(--surface2);border-radius:999px;overflow:hidden;margin:10px 0 14px"><i id="achBar" style="display:block;height:100%;background:var(--teal);width:0%"></i></div>
+  <div class="ach-grid" id="achGrid"></div>
+  <p style="margin:14px 0 0;color:var(--muted);font-size:14px" id="tripSummary"></p>
+</section>
+</main>
+
+<nav class="tabs" aria-label="主导航"><button data-tab="home" class="active">🏠 首页</button><button data-tab="favorites">☆ 收藏 <span id="favBadge"></span></button><button data-tab="achievements">🏆 成就</button></nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+var DESTS=[
+ {id:'brain',name:'大脑',en:'Brain',icon:'🧠',bg:'#ffe4e6',system:'神经系统',dist:25,baseTime:3,basePrice:500,desc:'总指挥部，想法和梦都在这儿产生。熬夜后周边严重拥堵。',traffic:'拥堵',tClass:'jam',fact:'大脑约有 860 亿个神经元。'},
+ {id:'heart',name:'心脏',en:'Heart',icon:'❤️',bg:'#fee2e2',system:'循环系统',dist:18,baseTime:2,basePrice:380,desc:'永不停工的泵站，一天跳约 10 万次。激动时全线加速。',traffic:'畅通',tClass:'ok',fact:'心脏大小约等于你的拳头。'},
+ {id:'lung',name:'肺',en:'Lungs',icon:'🫁',bg:'#e0f2fe',system:'呼吸系统',dist:15,baseTime:2,basePrice:320,desc:'氧气交换站，深呼吸时车道翻倍。感冒时这里最堵。',traffic:'缓行',tClass:'slow',fact:'右肺比左肺稍大一点。'},
+ {id:'stomach',name:'胃',en:'Stomach',icon:'🫃',bg:'#fef3c7',system:'消化系统',dist:35,baseTime:5,basePrice:450,desc:'胃酸收费站所在地，刚吃完饭时排长队，建议错峰。',traffic:'缓行',tClass:'slow',fact:'胃酸强到能溶解金属，所以胃每几天就换一层内膜。'},
+ {id:'liver',name:'肝脏',en:'Liver',icon:'🟤',bg:'#fef9c3',system:'消化系统',dist:38,baseTime:6,basePrice:520,desc:'解毒化工厂，熬夜和喝酒都会让它加班抗议。',traffic:'畅通',tClass:'ok',fact:'肝脏是人体最大的内脏器官。'},
+ {id:'intestine',name:'小肠',en:'Small Intestine',icon:'🌀',bg:'#fce7f3',system:'消化系统',dist:55,baseTime:9,basePrice:680,desc:'营养吸收大道，全长约 5–7 米，弯多路长，风景最好。',traffic:'畅通',tClass:'ok',fact:'小肠展开的吸收面积约有一个网球场那么大。'},
+ {id:'prostate',name:'前列腺',en:'Prostate',gender:'male',icon:'🔵',bg:'#dbeafe',system:'生殖系统',dist:42,baseTime:6,basePrice:560,desc:'男性专属站点，藏在膀胱正下方，个头跟核桃差不多大。',traffic:'畅通',tClass:'ok',fact:'前列腺只有男性有，大小约 20 克。'},
+ {id:'uterus',name:'子宫',en:'Uterus',gender:'female',icon:'🌸',bg:'#fce7f3',system:'生殖系统',dist:42,baseTime:6,basePrice:560,desc:'女性专属站点，藏在膀胱后方，两侧连着卵巢，韧性极强。',traffic:'畅通',tClass:'ok',fact:'子宫平时只有梨子大小，怀孕时能撑大上千倍。'}
+];
+var VEHICLES=[
+ {id:'rbc',name:'🔴 红细胞顺风车',desc:'最便宜，跟着血流走，可能绕路',mult:0.7,speed:'慢'},
+ {id:'capsule',name:'💊 胶囊飞船',desc:'最经典，平稳准时，大多数人选它',mult:1,speed:'中'},
+ {id:'nano',name:'🤖 纳米机器人',desc:'最快，能抄近道穿毛细血管',mult:1.8,speed:'快'},
+ {id:'wbc',name:'🛡️ 白细胞专车',desc:'有执法优先权，交警见了都放行',mult:2.4,speed:'快'}
+];
+var ACHS=[
+ {id:'brain',icon:'🧠',name:'脑内漫步',desc:'到达过大脑'},
+ {id:'heart',icon:'❤️',name:'心跳之旅',desc:'到达过心脏'},
+ {id:'stomach',icon:'🏄',name:'胃里一日游',desc:'在胃酸里冲过浪'},
+ {id:'lung',icon:'💨',name:'深呼吸',desc:'到达过肺'},
+ {id:'intestine',icon:'🌀',name:'肠道漂流',desc:'走完小肠全程'},
+ {id:'first',icon:'🎫',name:'第一次体内游',desc:'完成任意一次导航'}
+];
+var state={dest:DESTS[0],routeIdx:0,rideRouteIdx:0,transitIdx:0,mode:'nav',vehicle:VEHICLES[1],filter:'全部',query:'',favs:{},visited:{},trips:0,totalDist:0,gender:'male'};
+var navTimer=null, navProgressVal=0, navPaused=false, navSpeedMult=1, voiceOn=true, currentSteps=[];
+
+function $(id){return document.getElementById(id)}
+function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2600)}
+function showView(name){
+  document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active')});
+  var map={home:'view-home',routes:'view-routes',pay:'view-pay',nav:'view-nav',favorites:'view-favorites',achievements:'view-achievements'};
+  $(map[name]).classList.add('active');
+  document.querySelectorAll('.tabs button').forEach(function(b){b.classList.toggle('active', b.dataset.tab===name || (name==='routes'&&b.dataset.tab==='home') || (name==='nav'&&b.dataset.tab==='home') || (name==='pay'&&b.dataset.tab==='home'))});
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(name==='favorites') renderFavs();
+  if(name==='achievements') renderAchs();
+}
+document.querySelectorAll('[data-go]').forEach(function(b){b.addEventListener('click',function(){showView(b.dataset.go)})});
+document.querySelectorAll('.tabs button').forEach(function(b){b.addEventListener('click',function(){showView(b.dataset.tab)})});
+
+function destCard(d){
+  var fav=state.favs[d.id];
+  return '<div class="dest" role="button" tabindex="0" data-pick="'+d.id+'"><div class="dest-icon" style="background:'+d.bg+'">'+d.icon+'</div><div class="dest-main"><b>'+d.name+' <span style="color:var(--muted);font-weight:600;font-size:12px">'+d.system+'</span></b><div class="meta"><span class="tag">'+d.dist+' cm</span><span class="tag">约 '+d.baseTime+' 分钟</span><span class="tag '+d.tClass+'">'+d.traffic+'</span></div></div><button class="fav-btn '+(fav?'on':'')+'" data-fav="'+d.id+'" aria-label="收藏'+d.name+'">'+(fav?'★':'☆')+'</button></div>';
+}
+function bindCards(container){
+  container.querySelectorAll('[data-fav]').forEach(function(btn){btn.addEventListener('click',function(e){e.stopPropagation();var id=btn.dataset.fav;state.favs[id]=!state.favs[id];if(!state.favs[id]) delete state.favs[id];toast(state.favs[id]?'已收藏':'已取消收藏');renderDests();updateFavBadge();if($('view-favorites').classList.contains('active')) renderFavs();})});
+  container.querySelectorAll('[data-pick]').forEach(function(el){el.addEventListener('click',function(){selectDest(el.dataset.pick)})});
+}
+function updateFavBadge(){var n=Object.keys(state.favs).length;$('favBadge').textContent=n?'('+n+')':''}
+function renderDests(){
+  var list=DESTS.filter(function(d){var okG=!d.gender||d.gender===state.gender;var okF=state.filter==='全部'||d.system===state.filter;var q=state.query.trim();var okQ=!q||d.name.indexOf(q)>-1||d.en.toLowerCase().indexOf(q.toLowerCase())>-1||d.system.indexOf(q)>-1;return okG&&okF&&okQ});
+  $('destList').innerHTML=list.map(destCard).join('');
+  $('resultCount').textContent=list.length+' 个目的地';
+  $('noResult').style.display=list.length?'none':'block';
+  bindCards($('destList'));
+}
+function renderFavs(){
+  var list=DESTS.filter(function(d){return state.favs[d.id]&&(!d.gender||d.gender===state.gender)});
+  $('favList').innerHTML=list.map(destCard).join('');
+  $('favEmpty').style.display=list.length?'none':'block';
+  bindCards($('favList'));
+}
+$('filters').addEventListener('click',function(e){if(e.target.dataset.filter){state.filter=e.target.dataset.filter;document.querySelectorAll('#filters .chip').forEach(function(c){c.classList.toggle('active',c.dataset.filter===state.filter)});renderDests()}});
+function doSearch(){state.query=$('searchInput').value;renderDests();if(state.query) toast('为你找到相关器官');}
+$('searchBtn').addEventListener('click',doSearch);
+$('searchInput').addEventListener('input',doSearch);
+$('searchInput').addEventListener('keydown',function(e){if(e.key==='Enter') doSearch()});
+document.querySelectorAll('[data-dest]').forEach(function(g){g.addEventListener('click',function(){selectDest(g.dataset.dest)})});
+/* Gender switch: male / female body */
+var TORSO_D={
+  male:'M106 106 Q160 122 214 106 L226 195 L220 335 L212 425 L206 542 L177 542 L167 402 L160 362 L153 402 L143 542 L114 542 L108 425 L100 335 L94 195 Z',
+  female:'M110 106 Q160 120 210 106 L220 175 C214 205 206 222 212 252 L222 335 L214 425 L206 542 L177 542 L167 402 L160 362 L153 402 L143 542 L114 542 L106 425 L98 335 L108 252 C114 222 106 205 100 175 Z'
+};
+var GENDER_INFO={
+  male:{label:'男性',pill:'♂ 男性',hint:'',pelvisMain:'前列腺',pelvisSub:'膀胱下方'},
+  female:{label:'女性',pill:'♀ 女性',hint:'',pelvisMain:'子宫',pelvisSub:'卵巢在两侧'}
+};
+function setGender(g,silent){
+  state.gender=g; var info=GENDER_INFO[g];
+  document.querySelectorAll('[data-gender]').forEach(function(b){var on=b.dataset.gender===g;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false')});
+  $('genderPill').textContent=info.pill;
+  if($('genderHint')) $('genderHint').textContent=info.hint;
+  $('bodyGenderLabel').textContent=info.label;
+  $('pelvisLabelMain').textContent=info.pelvisMain;
+  $('pelvisLabelSub').textContent=info.pelvisSub;
+  $('torsoPath').setAttribute('d',TORSO_D[g]);
+  $('hairMale').style.display=g==='male'?'':'none';
+  $('hairFemale').style.display=g==='female'?'':'none';
+  $('organMale').style.display=g==='male'?'':'none';
+  $('organFemale').style.display=g==='female'?'':'none';
+  if(state.dest.gender&&state.dest.gender!==g) state.dest=DESTS[0];
+  renderDests();
+  if($('view-favorites').classList.contains('active')) renderFavs();
+  if(!silent) toast('已切换：'+info.label);
+}
+document.querySelectorAll('[data-gender]').forEach(function(b){b.addEventListener('click',function(){if(state.gender!==b.dataset.gender) setGender(b.dataset.gender)})});
+
+function getRoutes(d){
+  return [
+    {name:'⚡ 最快',time:Math.max(1,Math.round(d.baseTime*0.8)),dist:d.dist,price:d.basePrice,steps:['从口腔出发，沿咽部直行','进入颈动脉高速，直行','前方白细胞临检，减速','到达'+d.name]},
+    {name:'🛡️ 避开胃酸',time:Math.round(d.baseTime*1.6),dist:Math.round(d.dist*1.5),price:Math.round(d.basePrice*1.6),steps:['从口腔出发，经食道缓行','绕开胃酸收费站','经静脉国道行驶','到达'+d.name]},
+    {name:'🎡 经心脏',time:Math.round(d.baseTime*2.6),dist:Math.round(d.dist*2.2),price:Math.round(d.basePrice*2.1),steps:['从口腔出发，先到心脏','跟随心跳出发','沿主动脉行驶','到达'+d.name]}
+  ];
+}
+function getTransit(d){
+  var hub=d.system==='神经系统'?'颈动脉站':(d.system==='呼吸系统'?'气管站':(d.system==='消化系统'?'食道站':'心脏站'));
+  return [
+    {name:'🩸 血液快线',time:Math.round(d.baseTime*1.3),dist:Math.round(d.dist*1.2),price:Math.round(d.basePrice*0.25),transfers:1,stops:['口腔站',hub,'心脏站',d.name+'站'],steps:['口腔站上车，乘血液快线','到'+hub+'，同站换乘','下一站 '+d.name+'站','出站到达'+d.name]},
+    {name:'🚇 血流直达车',time:Math.round(d.baseTime*1.8),dist:Math.round(d.dist*1.4),price:Math.round(d.basePrice*0.18),transfers:0,stops:['口腔站','咽喉站',d.name+'站'],steps:['口腔站上车，乘血流直达车','经咽喉站不停靠换乘','直达'+d.name+'站','出站到达'+d.name]},
+    {name:'🚌 淋巴慢线',time:Math.round(d.baseTime*2.4),dist:Math.round(d.dist*1.7),price:Math.round(d.basePrice*0.12),transfers:2,stops:['口腔站','淋巴结站','脾脏站',d.name+'站'],steps:['口腔站上车，乘淋巴慢线','淋巴结站换乘','脾脏站换乘','到达'+d.name]}
+  ];
+}
+function getCurrentPlan(){
+  var d=state.dest;
+  if(state.mode==='transit'){var t=getTransit(d)[state.transitIdx];return {dist:t.dist,time:t.time,price:t.price,steps:t.steps,label:'公共交通 · '+t.name,vehicleLabel:t.name}}
+  if(state.mode==='ride'){var r=getRoutes(d)[state.rideRouteIdx];return {dist:r.dist,time:r.time,price:Math.round(r.price*state.vehicle.mult),steps:r.steps,label:'叫车 · '+state.vehicle.name,vehicleLabel:state.vehicle.name}}
+  var r2=getRoutes(d)[state.routeIdx];return {dist:r2.dist,time:r2.time,price:0,steps:r2.steps,label:'导航 · '+r2.name,vehicleLabel:'导航'}
+}
+function selectDest(id){
+  state.dest=DESTS.find(function(d){return d.id===id})||DESTS[0];
+  state.routeIdx=0; state.rideRouteIdx=0; state.transitIdx=0;
+  renderRoutes(); showView('routes');
+}
+function setMode(m){
+  state.mode=m;
+  document.querySelectorAll('[data-mode]').forEach(function(b){b.classList.toggle('active',b.dataset.mode===m)});
+  document.querySelectorAll('.mode-panel').forEach(function(p){p.classList.remove('active')});
+  var panel=$('panel-'+m); if(panel) panel.classList.add('active');
+}
+document.querySelectorAll('[data-mode]').forEach(function(b){b.addEventListener('click',function(){setMode(b.dataset.mode)})});
+function routeCardHTML(r,i,attr,sel){return '<button class="route-card '+(i===sel?'selected':'')+'" data-'+attr+'="'+i+'"><h3>'+r.name+' <span>'+r.time+' 分钟</span></h3><div class="route-steps">'+r.dist+' cm</div></button>'}
+function renderRoutes(){
+  var d=state.dest, routes=getRoutes(d), transit=getTransit(d);
+  $('routeTitle').textContent='口腔 → '+d.name;
+  $('routeSub').textContent='';
+  $('fromToDest').textContent=d.name;
+  $('fromToMeta').textContent=d.dist+' cm · '+d.traffic;
+  $('routeList').innerHTML=routes.map(function(r,i){return routeCardHTML(r,i,'route',state.routeIdx)}).join('');
+  document.querySelectorAll('[data-route]').forEach(function(b){b.addEventListener('click',function(){state.routeIdx=+b.dataset.route;renderRoutes()})});
+  $('rideRouteList').innerHTML=routes.map(function(r,i){return routeCardHTML(r,i,'rideroute',state.rideRouteIdx)}).join('');
+  document.querySelectorAll('[data-rideroute]').forEach(function(b){b.addEventListener('click',function(){state.rideRouteIdx=+b.dataset.rideroute;renderRoutes()})});
+  $('vehicleList').innerHTML=VEHICLES.map(function(v){var r=routes[state.rideRouteIdx];return '<button class="vehicle '+(v.id===state.vehicle.id?'selected':'')+'" data-vehicle="'+v.id+'"><b>'+v.name+' · '+Math.round(r.price*v.mult)+' ATP</b><span>约 '+(v.id==='rbc'?3:v.id==='capsule'?2:1)+' 分钟接你 · '+v.speed+'</span></button>'}).join('');
+  document.querySelectorAll('[data-vehicle]').forEach(function(b){b.addEventListener('click',function(){state.vehicle=VEHICLES.find(function(v){return v.id===b.dataset.vehicle});renderRoutes()})});
+  var ridePlan=getRoutes(d)[state.rideRouteIdx];
+  $('goPayBtn').textContent='立即叫车 · '+Math.round(ridePlan.price*state.vehicle.mult)+' ATP →';
+  $('transitList').innerHTML=transit.map(function(t,i){return '<button class="transit-card '+(i===state.transitIdx?'selected':'')+'" data-transit="'+i+'"><h3>'+t.name+' <span>'+t.time+' 分钟 · '+t.price+' ATP</span></h3><p>'+(t.transfers?('换乘 '+t.transfers+' 次'):'直达')+'</p><div class="transit-line">'+t.stops.map(function(s,si){return (si?'<b>→</b>':'')+'<i>'+s+'</i>'}).join('')+'</div></button>'}).join('');
+  document.querySelectorAll('[data-transit]').forEach(function(b){b.addEventListener('click',function(){state.transitIdx=+b.dataset.transit;renderRoutes()})});
+  $('transitPayBtn').textContent='买票出发 · '+transit[state.transitIdx].price+' ATP →';
+  setMode(state.mode);
+}
+function goPay(){
+  var plan=getCurrentPlan();
+  $('payDesc').textContent='口腔 → '+state.dest.name+' · '+plan.label+' · '+plan.time+' 分钟';
+  $('payAmount').textContent=plan.price.toLocaleString();
+  document.querySelectorAll('#pinRow input').forEach(function(i){i.value=''});
+  $('payBtn').disabled=true; showView('pay');
+  setTimeout(function(){var f=document.querySelector('#pinRow input');if(f) f.focus()},300);
+}
+$('goPayBtn').addEventListener('click',goPay);
+$('transitPayBtn').addEventListener('click',goPay);
+$('startNavBtn').addEventListener('click',function(){startNav()});
+/* PIN + keypad */
+var keypad=$('keypad'); ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(function(k){var b=document.createElement('button');b.textContent=k;b.style.cssText='min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:800';b.addEventListener('click',function(){pinKey(k)});keypad.appendChild(b)});
+function pinInputs(){return Array.prototype.slice.call(document.querySelectorAll('#pinRow input'))}
+function pinKey(k){
+  var ins=pinInputs();
+  if(k==='⌫'){for(var i=ins.length-1;i>=0;i--){if(ins[i].value){ins[i].value='';break}} }
+  else if(k){for(var j=0;j<ins.length;j++){if(!ins[j].value){ins[j].value='•';break}}}
+  $('payBtn').disabled=ins.filter(function(i){return i.value}).length<6;
+}
+pinInputs().forEach(function(inp,idx){inp.addEventListener('input',function(){inp.value=inp.value?'•':'';$('payBtn').disabled=pinInputs().filter(function(i){return i.value}).length<6;if(inp.value&&idx<5) pinInputs()[idx+1].focus()})});
+$('cancelPay').addEventListener('click',function(){showView('routes')});
+/* Payment brand puns: 支腹宝 / 微芯付 */
+var PAY_BRANDS={
+  zfb:{name:'支腹宝',icon:'💙',sub:'',btn:'用支腹宝付款',color:'#1677ff',cls:''},
+  wx:{name:'微芯付',icon:'💚',sub:'',btn:'用微芯付付款',color:'#07c160',cls:'wx'}
+};
+var payMethod='zfb';
+function setPayMethod(m){
+  payMethod=m; var b=PAY_BRANDS[m];
+  document.querySelectorAll('[data-pay]').forEach(function(x){x.classList.toggle('selected',x.dataset.pay===m)});
+  $('payBrandIcon').textContent=b.icon; $('payBrandIcon').className='pay-brand-icon '+b.cls;
+  $('payBrandName').textContent=b.name; $('payBrandSub').textContent=b.sub;
+  var btn=$('payBtn'); btn.style.background=b.color; if(!btn.disabled||true){btn.textContent=b.btn}
+  toast('已切换：'+b.name);
+}
+document.querySelectorAll('[data-pay]').forEach(function(x){x.addEventListener('click',function(){setPayMethod(x.dataset.pay)})});
+$('payBtn').addEventListener('click',function(){
+  var b=PAY_BRANDS[payMethod];
+  $('payBtn').textContent=b.name+'付款成功 ✓ 正在发车…'; $('payBtn').disabled=true;
+  setTimeout(function(){$('payBtn').textContent=b.btn;$('payBtn').style.background=b.color;startNav()},900);
+});
+/* Speech */
+function speak(text){
+  if(!voiceOn) return;
+  try{ if('speechSynthesis' in window){ window.speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=1.05; window.speechSynthesis.speak(u);} }catch(e){}
+}
+$('voiceToggle').addEventListener('click',function(){voiceOn=!voiceOn;this.textContent=voiceOn?'🔊 语音：开':'🔇 语音：关';if(!voiceOn&&'speechSynthesis' in window) speechSynthesis.cancel(); else speak('语音已开启')});
+/* Navigation */
+function startNav(){
+  var d=state.dest, r=getCurrentPlan();
+  currentSteps=r.steps; navProgressVal=0; navPaused=false; navSpeedMult=1;
+  $('navVehicle').textContent=r.vehicleLabel; $('navDestLabel').textContent=d.name;
+  $('navTotalDist').textContent=r.dist+' cm'; $('navTotalTime').textContent=r.time+' 分钟';
+  $('arrivedBox').style.display='none'; $('pauseBtn').textContent='⏸ 暂停'; $('speedBtn').textContent='⏩ 加速模拟 ×4';
+  $('stepList').innerHTML=currentSteps.map(function(s,i){return '<li data-step="'+i+'"><span>'+(i+1)+'.</span><span>'+s+'</span></li>'}).join('');
+  showView('nav'); speak('开始导航，前往'+d.name+'。'+currentSteps[0]);
+  updateNavUI(0);
+  if(navTimer) clearInterval(navTimer);
+  navTimer=setInterval(tickNav,300);
+}
+function tickNav(){
+  if(navPaused) return;
+  navProgressVal+=0.9*navSpeedMult;
+  if(navProgressVal>=100){navProgressVal=100;finishNav()}
+  updateNavUI(navProgressVal);
+}
+function updateNavUI(p){
+  var d=state.dest, r=getCurrentPlan();
+  $('navProgress').style.width=p+'%';
+  var remain=(r.dist*(1-p/100));
+  $('statRemain').textContent=remain.toFixed(1)+' cm';
+  $('statSpeed').textContent=p>=100?'0 cm/s':(0.6+Math.random()*0.5).toFixed(1)+' cm/s';
+  var totalSec=r.time*60, left=Math.max(0,Math.round(totalSec*(1-p/100)/Math.max(1,navSpeedMult)));
+  $('statEta').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  // ship along path
+  var path=$('routePath'), ship=$('ship');
+  if(path&&ship&&path.getTotalLength){var len=path.getTotalLength();var pt=path.getPointAtLength(len*p/100);ship.setAttribute('transform','translate('+pt.x+','+pt.y+')')}
+  // steps
+  var idx=Math.min(currentSteps.length-1, Math.floor(p/100*currentSteps.length));
+  document.querySelectorAll('#stepList li').forEach(function(li,i){li.classList.toggle('done',i<idx);li.classList.toggle('current',i===idx&&p<100)});
+  var instr=currentSteps[idx]||'即将到达';
+  if($('navInstruction').textContent!==instr){$('navInstruction').textContent=instr; if(p>2&&p<100) speak(instr)}
+  $('navSub').innerHTML='全程 '+r.dist+' cm · 已完成 '+Math.round(p)+'% · 目的地：'+d.name;
+}
+$('pauseBtn').addEventListener('click',function(){navPaused=!navPaused;this.textContent=navPaused?'▶ 继续':'⏸ 暂停';speak(navPaused?'导航已暂停':'继续导航')});
+$('speedBtn').addEventListener('click',function(){navSpeedMult=navSpeedMult===1?4:1;this.textContent=navSpeedMult===1?'⏩ 加速 ×4':'⏩ 正常 ×1';toast(navSpeedMult===4?'已加速':'已恢复正常速度')});
+function finishNav(){
+  clearInterval(navTimer); navTimer=null;
+  var d=state.dest, r=getCurrentPlan();
+  state.visited[d.id]=true; state.visited['first']=true; state.trips++; state.totalDist+=r.dist;
+  $('navInstruction').textContent='已到达'+d.name;
+  $('arrivedTitle').textContent='已到达'+d.name+' · '+r.time+' 分钟 · '+r.dist+' cm';
+  $('arrivedBox').style.display='block';
+  document.querySelectorAll('#stepList li').forEach(function(li){li.classList.add('done');li.classList.remove('current')});
+  speak('已到达'+d.name+'。成就已解锁。');
+  toast('🏆 成就解锁：'+(ACHS.find(function(a){return a.id===d.id})||{}).name);
+  renderAchs();
+}
+function renderAchs(){
+  var unlocked=ACHS.filter(function(a){return state.visited[a.id]}).length;
+  $('achCount').textContent=unlocked+' / '+ACHS.length;
+  $('achBar').style.width=(unlocked/ACHS.length*100)+'%';
+  $('achGrid').innerHTML=ACHS.map(function(a){var on=!!state.visited[a.id];return '<div class="ach '+(on?'':'locked')+'"><div class="big">'+(on?a.icon:'🔒')+'</div><b>'+a.name+'</b><p>'+(on?'已解锁':'未解锁')+'</p></div>'}).join('');
+  $('tripSummary').textContent=state.trips?('已完成 '+state.trips+' 次 · 累计 '+state.totalDist+' cm') :'';
+}
+renderDests(); renderAchs(); updateFavBadge();
+</script>
+</body>
+</html>
